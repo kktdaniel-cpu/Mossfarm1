@@ -1,0 +1,726 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Life 2.0 고백리 태양광 이끼 스마트팜 사업성 & ESG 분석</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- FontAwesome for Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        /* Custom Font - Noto Sans KR */
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;700&display=swap');
+        
+        body {
+            font-family: 'Noto Sans KR', sans-serif;
+            background-color: #F3F4F6;
+            color: #1F2937;
+        }
+
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 100%;
+            margin-left: auto;
+            margin-right: auto;
+            height: 300px;
+            max-height: 400px;
+        }
+        
+        @media (min-width: 768px) {
+            .chart-container {
+                height: 350px;
+            }
+        }
+
+        input[type=range] {
+            -webkit-appearance: none;
+            width: 100%;
+            background: transparent;
+        }
+        input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            height: 16px;
+            width: 16px;
+            border-radius: 50%;
+            background: #059669;
+            cursor: pointer;
+            margin-top: -6px;
+        }
+        input[type=range]::-webkit-slider-runnable-track {
+            width: 100%;
+            height: 4px;
+            background: #D1FAE5;
+            border-radius: 2px;
+        }
+        
+        .card-shadow {
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+        }
+        
+        .section-header {
+            border-left: 4px solid #059669;
+            padding-left: 1rem;
+            margin-bottom: 1.5rem;
+        }
+
+        /* Tab Transitions */
+        .tab-content {
+            display: none;
+            animation: fadeIn 0.3s ease-in-out;
+        }
+        .tab-content.active {
+            display: block;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(5px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+    
+    <!-- Application Structure Plan:
+         1. Layout: Remains 2-column (Controls vs. Dashboard).
+         2. Dashboard Upgrade: Added a Tab System [Business Analysis] | [ESG & Social Impact].
+         3. ESG Tab Logic:
+            - Solar Reduction: 0.4663 tCO2eq/MWh (Korea standard).
+            - Moss Absorption: Based on PPT (1 rack = 10 pine trees).
+            - Carbon Credit Revenue: Calculated based on estimated market price (KRW 12,000/ton).
+         4. Social Appeal Section:
+            - Structured text blocks explaining benefits for Companies (CSR) vs. Villages (Jobs).
+    -->
+</head>
+<body class="antialiased">
+
+    <!-- Navbar -->
+    <nav class="bg-white border-b border-gray-200 fixed w-full z-10 top-0">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between h-16">
+                <div class="flex items-center">
+                    <div class="flex-shrink-0 flex items-center">
+                        <i class="fa-solid fa-leaf text-emerald-600 text-2xl mr-2"></i>
+                        <span class="font-bold text-xl tracking-tight text-gray-800">Life 2.0 <span class="text-emerald-600">Smart Farm & ESG Analysis</span></span>
+                    </div>
+                </div>
+                <div class="flex items-center space-x-4">
+                    <span class="hidden sm:inline-block text-xs text-gray-500 mr-2">고백리 40-1 실증단지</span>
+                    <span class="px-3 py-1 rounded-full text-xs font-medium bg-emerald-100 text-emerald-800">K-Taxonomy</span>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Layout -->
+    <div class="pt-20 pb-12 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+        <!-- Left Column: Controls (4 cols) - Sticky -->
+        <div class="lg:col-span-4 space-y-6">
+            
+            <!-- Controls Card -->
+            <div class="bg-white rounded-xl card-shadow p-6 sticky top-24">
+                <h2 class="text-lg font-bold text-gray-800 mb-4 section-header flex items-center justify-between">
+                    <span>시나리오 파라미터</span>
+                    <button onclick="resetDefaults()" class="text-xs font-normal text-gray-400 hover:text-emerald-600 underline">초기화</button>
+                </h2>
+                
+                <div class="space-y-6">
+                    <!-- Moss Price -->
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">
+                            이끼 도매 단가 (1판)
+                            <span id="priceDisplay" class="float-right font-bold text-emerald-600">15,000 원</span>
+                        </label>
+                        <input type="range" id="mossPriceInput" min="8000" max="25000" step="500" value="15000">
+                    </div>
+
+                    <!-- Harvest Cycles -->
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">
+                            연간 회전율 (수확 횟수)
+                            <span id="cycleDisplay" class="float-right font-bold text-emerald-600">3 회</span>
+                        </label>
+                        <input type="range" id="harvestCycleInput" min="1" max="6" step="1" value="3">
+                    </div>
+
+                    <!-- Solar Hours -->
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">
+                            일평균 발전시간
+                            <span id="solarHoursDisplay" class="float-right font-bold text-emerald-600">3.6 시간</span>
+                        </label>
+                        <input type="range" id="solarHoursInput" min="2.5" max="4.5" step="0.1" value="3.6">
+                    </div>
+
+                    <!-- Carbon Price (New) -->
+                    <div class="pt-4 border-t border-gray-100">
+                        <label class="block text-sm font-medium text-gray-700 mb-1">
+                            탄소배출권 예상 단가 (톤당)
+                            <span id="carbonPriceDisplay" class="float-right font-bold text-blue-600">12,000 원</span>
+                        </label>
+                        <input type="range" id="carbonPriceInput" min="5000" max="30000" step="1000" value="12000">
+                        <p class="text-xs text-gray-400 mt-1">K-ETS(배출권거래제) 시장가격 변동 반영</p>
+                    </div>
+
+                    <div class="pt-4 border-t border-gray-100">
+                        <div class="flex items-center mb-2">
+                            <input type="checkbox" id="includeRetail" class="rounded text-emerald-600 focus:ring-emerald-500 h-4 w-4">
+                            <label for="includeRetail" class="ml-2 text-sm text-gray-700">소매 판매(체험/반려식물) 20% 포함</label>
+                        </div>
+                    </div>
+
+                    <button id="calculateBtn" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 px-4 rounded-lg transition duration-200 shadow-md">
+                        <i class="fa-solid fa-rotate-right mr-2"></i> 분석 업데이트
+                    </button>
+                </div>
+            </div>
+
+            <!-- Mini Summary (Always Visible) -->
+            <div class="bg-gray-800 rounded-xl card-shadow p-6 text-white">
+                <h3 class="text-sm font-bold text-gray-400 uppercase mb-2">현재 시나리오 요약</h3>
+                <div class="flex justify-between items-end mb-2">
+                    <span class="text-sm">연간 총 매출</span>
+                    <span class="text-2xl font-bold text-emerald-400" id="miniTotalRevenue">0 원</span>
+                </div>
+                <div class="flex justify-between items-end">
+                    <span class="text-sm">연간 탄소 저감</span>
+                    <span class="text-xl font-bold text-blue-300" id="miniCarbonReduction">0 tCO2</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Right Column: Tabbed Dashboard (8 cols) -->
+        <div class="lg:col-span-8">
+            
+            <!-- Tabs -->
+            <div class="flex space-x-1 bg-gray-200 p-1 rounded-xl mb-6">
+                <button onclick="switchTab('financial')" id="tab-financial" class="flex-1 py-2.5 text-sm font-bold rounded-lg shadow bg-white text-emerald-700 transition">
+                    <i class="fa-solid fa-chart-line mr-2"></i>사업성/재무 분석
+                </button>
+                <button onclick="switchTab('esg')" id="tab-esg" class="flex-1 py-2.5 text-sm font-bold rounded-lg text-gray-600 hover:text-gray-800 transition">
+                    <i class="fa-solid fa-earth-americas mr-2"></i>ESG & 탄소 효과
+                </button>
+                <button onclick="switchTab('social')" id="tab-social" class="flex-1 py-2.5 text-sm font-bold rounded-lg text-gray-600 hover:text-gray-800 transition">
+                    <i class="fa-solid fa-hand-holding-heart mr-2"></i>기업/마을 제안서
+                </button>
+            </div>
+
+            <!-- TAB 1: Financial Analysis -->
+            <div id="content-financial" class="tab-content active space-y-6">
+                <!-- KPI Cards -->
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div class="bg-white rounded-xl card-shadow p-4 border-l-4 border-gray-500">
+                        <div class="text-xs text-gray-500 uppercase font-bold mb-1">총 초기 투자비 (CAPEX)</div>
+                        <div class="text-2xl font-bold text-gray-800" id="totalCapex">2.4 억원</div>
+                        <div class="text-xs text-gray-500 mt-1">태양광 + 이끼 재배사</div>
+                    </div>
+                    <div class="bg-white rounded-xl card-shadow p-4 border-l-4 border-amber-500">
+                        <div class="text-xs text-gray-500 uppercase font-bold mb-1">태양광 매출 (연간)</div>
+                        <div class="text-2xl font-bold text-gray-800" id="solarRevenue">2,400 만원</div>
+                        <div class="text-xs text-gray-500 mt-1">SMP + REC</div>
+                    </div>
+                    <div class="bg-white rounded-xl card-shadow p-4 border-l-4 border-emerald-500">
+                        <div class="text-xs text-gray-500 uppercase font-bold mb-1">이끼 매출 (연간)</div>
+                        <div class="text-2xl font-bold text-emerald-600" id="mossRevenue">4,500 만원</div>
+                        <div class="text-xs text-gray-500 mt-1" id="mossRevenueNote">농업경영체 등록 가능</div>
+                    </div>
+                </div>
+
+                <!-- Compliance Check -->
+                <div id="complianceBanner" class="bg-emerald-50 border border-emerald-200 rounded-lg p-4 flex items-start space-x-3">
+                    <!-- JS Injected -->
+                </div>
+
+                <!-- Charts -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div class="bg-white rounded-xl card-shadow p-6 flex flex-col">
+                        <h3 class="text-md font-bold text-gray-800 mb-4 text-center">매출 비중 (농업 vs 발전)</h3>
+                        <div class="flex-grow flex items-center justify-center">
+                            <div class="chart-container">
+                                <canvas id="revenueMixChart"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="bg-white rounded-xl card-shadow p-6 flex flex-col">
+                        <h3 class="text-md font-bold text-gray-800 mb-4 text-center">10년 누적 순수익 (ROI)</h3>
+                        <div class="flex-grow flex items-center justify-center">
+                            <div class="chart-container">
+                                <canvas id="roiChart"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB 2: ESG & Carbon -->
+            <div id="content-esg" class="tab-content space-y-6">
+                <!-- ESG Summary Header -->
+                <div class="bg-gradient-to-r from-blue-600 to-emerald-600 rounded-xl card-shadow p-6 text-white">
+                    <div class="flex justify-between items-center mb-4">
+                        <h3 class="text-xl font-bold"><i class="fa-solid fa-leaf mr-2"></i>연간 총 온실가스 감축량</h3>
+                        <span class="text-sm bg-white/20 px-3 py-1 rounded-full">고백리 99kW 기준</span>
+                    </div>
+                    <div class="flex items-end space-x-2">
+                        <span class="text-5xl font-bold" id="totalCarbonReduction">0</span>
+                        <span class="text-xl mb-2">tCO2eq / 년</span>
+                    </div>
+                    <div class="mt-4 grid grid-cols-2 gap-4 border-t border-white/20 pt-4">
+                        <div>
+                            <div class="text-xs opacity-70">태양광 발전 대체 효과</div>
+                            <div class="text-lg font-bold" id="solarCarbonReduction">0 tCO2</div>
+                        </div>
+                        <div>
+                            <div class="text-xs opacity-70">이끼(선태식물) 흡수 효과</div>
+                            <div class="text-lg font-bold" id="mossCarbonReduction">0 tCO2</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Carbon Calculation Breakdown -->
+                <div class="bg-white rounded-xl card-shadow p-6">
+                    <h3 class="text-lg font-bold text-gray-800 mb-4 border-b pb-2">탄소 저감량 산출 근거 (Calculation Logic)</h3>
+                    
+                    <div class="space-y-6 text-sm text-gray-700">
+                        <!-- Solar Calculation -->
+                        <div class="flex items-start">
+                            <div class="bg-blue-100 p-2 rounded mr-3 mt-1"><i class="fa-solid fa-solar-panel text-blue-600"></i></div>
+                            <div class="flex-grow">
+                                <strong class="text-blue-700">1. 태양광 발전 저감량</strong>
+                                <div class="bg-gray-50 p-3 rounded mt-1 font-mono text-xs">
+                                    (설비용량 99kW × 일발전 <span id="calcSolarHours">3.6</span>h × 365일) ÷ 1000 × <span class="text-red-500">0.4663</span>
+                                </div>
+                                <p class="text-xs text-gray-500 mt-1">* 0.4663 tCO2/MWh: 한국 전력믹스 대비 신재생에너지 온실가스 감축 계수 적용</p>
+                            </div>
+                            <div class="text-right font-bold w-24 self-center text-blue-600 text-lg" id="valSolarCarbon">60.6 t</div>
+                        </div>
+
+                        <!-- Moss Calculation -->
+                        <div class="flex items-start">
+                            <div class="bg-emerald-100 p-2 rounded mr-3 mt-1"><i class="fa-solid fa-seedling text-emerald-600"></i></div>
+                            <div class="flex-grow">
+                                <strong class="text-emerald-700">2. 이끼(선태식물) 흡수량</strong>
+                                <div class="bg-gray-50 p-3 rounded mt-1 font-mono text-xs">
+                                    (랙 수량 50기 × 10그루) × <span class="text-red-500">6.6kg</span> ÷ 1000
+                                </div>
+                                <p class="text-xs text-gray-500 mt-1">* 근거: PPT 참조 (랙 1기(72판) = 35년생 소나무 10그루 효과)</p>
+                                <p class="text-xs text-gray-500">* 소나무 1그루 연간 흡수량 약 6.6kg 기준 환산</p>
+                            </div>
+                            <div class="text-right font-bold w-24 self-center text-emerald-600 text-lg" id="valMossCarbon">3.3 t</div>
+                        </div>
+
+                        <!-- Total Value -->
+                        <div class="flex items-center justify-between border-t border-gray-200 pt-4 mt-2">
+                            <span class="font-bold text-gray-800">예상 탄소배출권 가치 (연간)</span>
+                            <div class="text-right">
+                                <span class="block text-2xl font-bold text-gray-900" id="totalCarbonValue">0 원</span>
+                                <span class="text-xs text-gray-500">@ 톤당 <span id="calcCarbonPrice">12,000</span>원 기준</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Tree Visualization -->
+                <div class="bg-white rounded-xl card-shadow p-6 text-center">
+                    <h4 class="text-sm font-bold text-gray-500 mb-4">시각화: 연간 소나무 식재 효과</h4>
+                    <div class="flex flex-wrap justify-center gap-2 mb-4 text-emerald-600" id="treeVisuals">
+                        <!-- Trees generated by JS -->
+                    </div>
+                    <p class="text-lg font-bold text-gray-800">
+                        총 <span id="totalTreeCount" class="text-emerald-600">0</span> 그루의 소나무를 심은 것과 같습니다.
+                    </p>
+                </div>
+            </div>
+
+            <!-- TAB 3: Social Impact (Appeal) -->
+            <div id="content-social" class="tab-content space-y-6">
+                <!-- Header -->
+                <div class="bg-white rounded-xl card-shadow p-6">
+                    <h3 class="text-xl font-bold text-gray-800 mb-2">참여 제안서 (Value Proposition)</h3>
+                    <p class="text-sm text-gray-600">
+                        기업의 기부/투자와 정부 지원 마을 공동사업 연계 시 제공 가능한 핵심 혜택입니다.
+                    </p>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <!-- For Corporate (Companies) -->
+                    <div class="bg-white rounded-xl card-shadow border-t-4 border-blue-600 p-6">
+                        <div class="flex items-center mb-4">
+                            <div class="w-10 h-10 rounded-full bg-blue-100 flex items-center justify-center text-blue-600 mr-3">
+                                <i class="fa-solid fa-building"></i>
+                            </div>
+                            <h4 class="text-lg font-bold text-gray-800">참여 기업 혜택 (CSR/ESG)</h4>
+                        </div>
+                        <ul class="space-y-4 text-sm text-gray-700">
+                            <li class="flex items-start">
+                                <i class="fa-solid fa-check text-blue-500 mt-1 mr-2"></i>
+                                <div>
+                                    <strong>ESG 경영 지표 개선</strong>
+                                    <p class="text-xs text-gray-500 mt-1">환경(E) 점수 상승 및 RE100 이행 실적 확보 가능 (PPA 연계 시).</p>
+                                </div>
+                            </li>
+                            <li class="flex items-start">
+                                <i class="fa-solid fa-check text-blue-500 mt-1 mr-2"></i>
+                                <div>
+                                    <strong>법인세 절감 (기부금 영수증)</strong>
+                                    <p class="text-xs text-gray-500 mt-1">마을기업/사회적기업 지정을 통한 지정기부금 처리 및 세제 혜택.</p>
+                                </div>
+                            </li>
+                            <li class="flex items-start">
+                                <i class="fa-solid fa-check text-blue-500 mt-1 mr-2"></i>
+                                <div>
+                                    <strong>친환경 브랜드 마케팅</strong>
+                                    <p class="text-xs text-gray-500 mt-1">"OOO숲" 네이밍 부여, 생산된 이끼를 활용한 굿즈(공기정화 액자) 제작 및 배포.</p>
+                                </div>
+                            </li>
+                        </ul>
+                    </div>
+
+                    <!-- For Village/Government -->
+                    <div class="bg-white rounded-xl card-shadow border-t-4 border-orange-500 p-6">
+                        <div class="flex items-center mb-4">
+                            <div class="w-10 h-10 rounded-full bg-orange-100 flex items-center justify-center text-orange-600 mr-3">
+                                <i class="fa-solid fa-users"></i>
+                            </div>
+                            <h4 class="text-lg font-bold text-gray-800">마을 공동체 및 지자체 혜택</h4>
+                        </div>
+                        <ul class="space-y-4 text-sm text-gray-700">
+                            <li class="flex items-start">
+                                <i class="fa-solid fa-check text-orange-500 mt-1 mr-2"></i>
+                                <div>
+                                    <strong>어르신 맞춤형 일자리</strong>
+                                    <p class="text-xs text-gray-500 mt-1">이끼 재배는 노동 강도가 낮아 고령자도 쉽게 참여 가능 (사회적 농업).</p>
+                                </div>
+                            </li>
+                            <li class="flex items-start">
+                                <i class="fa-solid fa-check text-orange-500 mt-1 mr-2"></i>
+                                <div>
+                                    <strong>마을 연금 (태양광 + 이끼)</strong>
+                                    <p class="text-xs text-gray-500 mt-1">발전 수익과 이끼 판매 수익을 마을 공동 기금으로 적립하여 연금 형태로 지급.</p>
+                                </div>
+                            </li>
+                            <li class="flex items-start">
+                                <i class="fa-solid fa-check text-orange-500 mt-1 mr-2"></i>
+                                <div>
+                                    <strong>탄소중립 마을 랜드마크</strong>
+                                    <p class="text-xs text-gray-500 mt-1">치유 농업 및 체험 학습장 운영을 통한 관광 수익 창출 및 지자체 우수 사례 홍보.</p>
+                                </div>
+                            </li>
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- Strategic Summary Box -->
+                <div class="bg-gray-50 rounded-xl p-6 border border-gray-200">
+                    <h4 class="font-bold text-gray-800 mb-2">Life 2.0 상생 모델 제안</h4>
+                    <p class="text-sm text-gray-600 leading-relaxed">
+                        본 고백리 프로젝트는 단순 수익 사업을 넘어, 
+                        <span class="text-blue-600 font-bold">기업</span>에게는 ESG 실천의 장을, 
+                        <span class="text-orange-600 font-bold">마을</span>에게는 지속 가능한 소득원을, 
+                        <span class="text-emerald-600 font-bold">지자체</span>에게는 탄소중립 실천 모델을 제공하는 
+                        <strong>삼자 윈윈(Win-Win-Win) 플랫폼</strong>입니다.
+                    </p>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- JavaScript Implementation -->
+    <script>
+        // --- State Management ---
+        const state = {
+            mossPrice: 15000,
+            harvestCycles: 3,
+            solarHours: 3.6,
+            includeRetail: false,
+            carbonPrice: 12000, // KRW per ton (New State)
+            
+            // Fixed Constants
+            solarCapacity: 99, // kW
+            rackCount: 50, 
+            traysPerRack: 72, 
+            costPerRack3Tier: 690000, 
+            trayCost: 12000, 
+            smpRecPrice: 180, 
+            solarInstallCostPerKw: 1300000,
+            
+            // Carbon Coefficients
+            solarCo2Factor: 0.4663, // tCO2/MWh (Korea Grid Factor for Renewables approx)
+            treeCo2Factor: 6.6, // kg CO2 per year per Pine Tree (Standard Approx)
+            treesPerRack: 10 // Based on PPT: 1 Rack (72 trays) = 10 Trees
+        };
+
+        // --- Chart Instances ---
+        let revenueMixChartInstance = null;
+        let roiChartInstance = null;
+
+        // --- Initialization ---
+        document.addEventListener('DOMContentLoaded', () => {
+            initEventListeners();
+            updateDashboard();
+        });
+
+        function initEventListeners() {
+            // Existing Listeners
+            document.getElementById('mossPriceInput').addEventListener('input', (e) => {
+                state.mossPrice = parseInt(e.target.value);
+                document.getElementById('priceDisplay').textContent = state.mossPrice.toLocaleString() + ' 원';
+                updateDashboard();
+            });
+            document.getElementById('harvestCycleInput').addEventListener('input', (e) => {
+                state.harvestCycles = parseInt(e.target.value);
+                document.getElementById('cycleDisplay').textContent = state.harvestCycles + ' 회';
+                updateDashboard();
+            });
+            document.getElementById('solarHoursInput').addEventListener('input', (e) => {
+                state.solarHours = parseFloat(e.target.value);
+                document.getElementById('solarHoursDisplay').textContent = state.solarHours + ' 시간';
+                updateDashboard();
+            });
+            document.getElementById('includeRetail').addEventListener('change', (e) => {
+                state.includeRetail = e.target.checked;
+                updateDashboard();
+            });
+
+            // New Listener for Carbon Price
+            document.getElementById('carbonPriceInput').addEventListener('input', (e) => {
+                state.carbonPrice = parseInt(e.target.value);
+                document.getElementById('carbonPriceDisplay').textContent = state.carbonPrice.toLocaleString() + ' 원';
+                updateDashboard();
+            });
+
+            document.getElementById('calculateBtn').addEventListener('click', updateDashboard);
+        }
+
+        function resetDefaults() {
+            state.mossPrice = 15000;
+            state.harvestCycles = 3;
+            state.solarHours = 3.6;
+            state.includeRetail = false;
+            state.carbonPrice = 12000;
+            
+            document.getElementById('mossPriceInput').value = 15000;
+            document.getElementById('harvestCycleInput').value = 3;
+            document.getElementById('solarHoursInput').value = 3.6;
+            document.getElementById('carbonPriceInput').value = 12000;
+            document.getElementById('includeRetail').checked = false;
+            
+            document.getElementById('priceDisplay').textContent = '15,000 원';
+            document.getElementById('cycleDisplay').textContent = '3 회';
+            document.getElementById('solarHoursDisplay').textContent = '3.6 시간';
+            document.getElementById('carbonPriceDisplay').textContent = '12,000 원';
+            
+            updateDashboard();
+        }
+
+        function switchTab(tabId) {
+            // Hide all contents
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+            // Show selected
+            document.getElementById('content-' + tabId).classList.add('active');
+            
+            // Reset button styles
+            document.querySelectorAll('button[id^="tab-"]').forEach(btn => {
+                btn.className = "flex-1 py-2.5 text-sm font-bold rounded-lg text-gray-600 hover:text-gray-800 transition";
+            });
+            
+            // Active button style
+            const activeBtn = document.getElementById('tab-' + tabId);
+            if(tabId === 'financial') {
+                activeBtn.className = "flex-1 py-2.5 text-sm font-bold rounded-lg shadow bg-white text-emerald-700 transition";
+            } else if (tabId === 'esg') {
+                activeBtn.className = "flex-1 py-2.5 text-sm font-bold rounded-lg shadow bg-white text-blue-700 transition";
+            } else {
+                activeBtn.className = "flex-1 py-2.5 text-sm font-bold rounded-lg shadow bg-white text-orange-700 transition";
+            }
+        }
+
+        // --- Core Logic ---
+        function calculateMetrics() {
+            // --- Financial ---
+            const solarCapex = state.solarCapacity * state.solarInstallCostPerKw;
+            const mossHardwareCapex = (state.rackCount * state.costPerRack3Tier) * 1.5; 
+            const mossSeedCapex = state.rackCount * state.traysPerRack * state.trayCost;
+            const totalCapex = solarCapex + mossHardwareCapex + mossSeedCapex;
+
+            const solarAnnualRevenue = state.solarCapacity * state.solarHours * 365 * state.smpRecPrice;
+            
+            let avgPrice = state.mossPrice;
+            if (state.includeRetail) {
+                avgPrice = (state.mossPrice * 0.8) + ((state.mossPrice * 2.0) * 0.2);
+            }
+            const effectiveTrays = state.rackCount * state.traysPerRack * 0.9; 
+            const mossAnnualRevenue = effectiveTrays * state.harvestCycles * avgPrice;
+
+            const solarOpex = solarCapex * 0.015;
+            const mossOpex = mossAnnualRevenue * 0.35; 
+
+            // --- ESG / Carbon Logic ---
+            
+            // 1. Solar Reduction (tCO2)
+            // MWh generation = kW * hours * 365 / 1000
+            const annualGenMWh = (state.solarCapacity * state.solarHours * 365) / 1000;
+            const solarCarbonRed = annualGenMWh * state.solarCo2Factor;
+
+            // 2. Moss Absorption (tCO2)
+            // Total Trees equivalent
+            const totalTrees = state.rackCount * state.treesPerRack;
+            // Total kg CO2 = Trees * kg/tree
+            const mossCarbonKg = totalTrees * state.treeCo2Factor;
+            const mossCarbonRed = mossCarbonKg / 1000; // convert to tons
+
+            const totalCarbonRed = solarCarbonRed + mossCarbonRed;
+            const carbonRevenue = totalCarbonRed * state.carbonPrice;
+
+            return {
+                financial: {
+                    capex: { total: totalCapex },
+                    revenue: { solar: solarAnnualRevenue, moss: mossAnnualRevenue },
+                    opex: { total: solarOpex + mossOpex },
+                    netIncome: (solarAnnualRevenue + mossAnnualRevenue) - (solarOpex + mossOpex)
+                },
+                esg: {
+                    solarRed: solarCarbonRed,
+                    mossRed: mossCarbonRed,
+                    totalRed: totalCarbonRed,
+                    totalTrees: totalTrees,
+                    value: carbonRevenue
+                }
+            };
+        }
+
+        function updateDashboard() {
+            const metrics = calculateMetrics();
+
+            // --- 1. Mini Summary (Left Column) ---
+            const totalRev = metrics.financial.revenue.solar + metrics.financial.revenue.moss + metrics.esg.value;
+            document.getElementById('miniTotalRevenue').textContent = Math.round(totalRev/10000).toLocaleString() + " 만원";
+            document.getElementById('miniCarbonReduction').textContent = metrics.esg.totalRed.toFixed(1) + " t";
+
+
+            // --- 2. Financial Tab Updates ---
+            document.getElementById('totalCapex').textContent = (metrics.financial.capex.total / 100000000).toFixed(1) + " 억원";
+            document.getElementById('solarRevenue').textContent = Math.round(metrics.financial.revenue.solar / 10000).toLocaleString() + " 만원";
+            document.getElementById('mossRevenue').textContent = Math.round(metrics.financial.revenue.moss / 10000).toLocaleString() + " 만원";
+
+            const banner = document.getElementById('complianceBanner');
+            const note = document.getElementById('mossRevenueNote');
+            
+            if (metrics.financial.revenue.moss > metrics.financial.revenue.solar) {
+                banner.className = "bg-emerald-50 border border-emerald-200 rounded-lg p-4 flex items-start space-x-3";
+                banner.innerHTML = `<div class="flex-shrink-0"><i class="fa-solid fa-check-circle text-emerald-500 text-xl mt-1"></i></div><div><h4 class="text-md font-bold text-emerald-800">인허가 기준 충족 (농업 소득 우위)</h4><p class="text-sm text-emerald-700 mt-1">이끼 재배 매출이 발전 매출의 ${(metrics.financial.revenue.moss/metrics.financial.revenue.solar).toFixed(1)}배입니다.</p></div>`;
+                note.textContent = "안정적 농지 보전 가능";
+                note.className = "text-xs font-bold text-emerald-600 mt-1";
+            } else {
+                banner.className = "bg-amber-50 border border-amber-200 rounded-lg p-4 flex items-start space-x-3";
+                banner.innerHTML = `<div class="flex-shrink-0"><i class="fa-solid fa-exclamation-triangle text-amber-500 text-xl mt-1"></i></div><div><h4 class="text-md font-bold text-amber-800">주의: 농업 소득 부족</h4><p class="text-sm text-amber-700 mt-1">이끼 매출이 발전 매출보다 적습니다. 재배 규모나 단가를 조정하세요.</p></div>`;
+                note.textContent = "발전 매출 하회 (주의)";
+                note.className = "text-xs font-bold text-amber-600 mt-1";
+            }
+
+            // --- 3. ESG Tab Updates ---
+            document.getElementById('totalCarbonReduction').textContent = metrics.esg.totalRed.toFixed(1);
+            document.getElementById('solarCarbonReduction').textContent = metrics.esg.solarRed.toFixed(1) + " tCO2";
+            document.getElementById('mossCarbonReduction').textContent = metrics.esg.mossRed.toFixed(1) + " tCO2";
+            
+            // Logic Text Updates
+            document.getElementById('calcSolarHours').textContent = state.solarHours;
+            document.getElementById('valSolarCarbon').textContent = metrics.esg.solarRed.toFixed(1) + " t";
+            document.getElementById('valMossCarbon').textContent = metrics.esg.mossRed.toFixed(1) + " t";
+            document.getElementById('calcCarbonPrice').textContent = state.carbonPrice.toLocaleString();
+            document.getElementById('totalCarbonValue').textContent = Math.round(metrics.esg.value).toLocaleString() + " 원";
+            
+            // Tree Visualization (Limit max icons for performance)
+            const visualContainer = document.getElementById('treeVisuals');
+            const totalTrees = metrics.esg.totalTrees;
+            document.getElementById('totalTreeCount').textContent = totalTrees.toLocaleString();
+            
+            // Generate tree icons (1 icon = 10 trees, max 50 icons)
+            const iconCount = Math.min(Math.floor(totalTrees / 10), 50);
+            let iconHTML = '';
+            for(let i=0; i<iconCount; i++) {
+                iconHTML += '<i class="fa-solid fa-tree text-2xl"></i>';
+            }
+            if (totalTrees > 500) iconHTML += '<span class="text-xs self-end ml-1">...</span>';
+            visualContainer.innerHTML = iconHTML;
+
+
+            // --- 4. Chart Updates ---
+            renderRevenueChart(metrics.financial);
+            renderRoiChart(metrics.financial, metrics.esg.value);
+        }
+
+        // --- Chart Functions ---
+        
+        function renderRevenueChart(finMetrics) {
+            const ctx = document.getElementById('revenueMixChart').getContext('2d');
+            if (revenueMixChartInstance) revenueMixChartInstance.destroy();
+
+            revenueMixChartInstance = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['태양광 매출', '이끼 매출'],
+                    datasets: [{
+                        data: [finMetrics.revenue.solar, finMetrics.revenue.moss],
+                        backgroundColor: ['#9CA3AF', '#059669'],
+                        borderWidth: 0
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { position: 'bottom' }
+                    }
+                }
+            });
+        }
+
+        function renderRoiChart(finMetrics, annualCarbonRevenue) {
+            const ctx = document.getElementById('roiChart').getContext('2d');
+            
+            const labels = Array.from({length: 11}, (_, i) => `${i}년차`);
+            const cumulativeData = [];
+            
+            let currentBalance = -finMetrics.capex.total;
+            cumulativeData.push(currentBalance);
+
+            for (let i = 1; i <= 10; i++) {
+                const inflationFactor = Math.pow(1.02, i-1); 
+                // Net Income now includes Carbon Revenue
+                const yearlyNet = (finMetrics.netIncome + annualCarbonRevenue) * inflationFactor;
+                currentBalance += yearlyNet;
+                cumulativeData.push(currentBalance);
+            }
+
+            if (roiChartInstance) roiChartInstance.destroy();
+
+            roiChartInstance = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: '누적 현금흐름 (탄소수익 포함)',
+                        data: cumulativeData,
+                        borderColor: '#059669',
+                        backgroundColor: 'rgba(5, 150, 105, 0.1)',
+                        fill: true,
+                        tension: 0.3
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: {
+                            ticks: { callback: function(value) { return (value / 100000000).toFixed(1) + '억'; } }
+                        },
+                        x: { grid: { display: false } }
+                    },
+                    plugins: { legend: { display: false } }
+                }
+            });
+        }
+    </script>
+</body>
+</html>
